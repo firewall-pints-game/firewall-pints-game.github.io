@@ -31,7 +31,9 @@
   .wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px 48px; }
 
   /* Header: the key art in full, pints on the left, shots on the right */
-  .hero { padding: 24px 16px 8px; }
+  /* The header (pints, shots, tagline) stays put; the tables scroll up over it */
+  .hero { padding: 24px 16px 8px; position: sticky; top: 0; z-index: 0; }
+  main.wrap { position: relative; z-index: 1; }
   .hero-row {
     max-width: 1500px; margin: 0 auto;
     display: grid; grid-template-columns: 1fr minmax(0, 3.4fr) 1fr;
