@@ -22,7 +22,7 @@
   body {
     margin: 0;
     background:
-      linear-gradient(180deg, rgba(10, 12, 15, .15) 0%, rgba(10, 12, 15, .55) 45%, rgba(10, 12, 15, .8) 100%),
+      linear-gradient(180deg, rgba(10, 12, 15, 0) 0%, rgba(10, 12, 15, .1) 30%, rgba(10, 12, 15, .6) 55%, rgba(10, 12, 15, .8) 100%),
       url(images/background.jpg) center top / cover fixed,
       var(--bg);
     color: var(--text);
@@ -37,10 +37,8 @@
     display: grid; grid-template-columns: 1fr minmax(0, 3.4fr) 1fr;
     align-items: end; gap: 12px;
   }
-  .hero-logo {
-    display: block; width: 100%; height: auto; max-width: 1024px; margin: 0 auto;
-    filter: drop-shadow(0 14px 30px rgba(0, 0, 0, .6));
-  }
+  /* Leaves the top of the background picture, with the game's title, on show */
+  .hero-space { aspect-ratio: 3 / 1; }
   .side { position: relative; aspect-ratio: 3 / 4; }
   .pint { position: absolute; bottom: 0; height: 92%; width: auto; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .55)); }
   .pint.back { left: 4%; height: 74%; opacity: .95; }
@@ -115,7 +113,7 @@
       <img class="pint back" src="images/pint.png" alt="">
       <img class="pint front" src="images/pint.png" alt="">
     </div>
-    <img class="hero-logo" src="images/logo.png" alt="Firewall Zero Hour">
+    <div class="hero-space" role="img" aria-label="Firewall Zero Hour"></div>
     <div class="side" aria-hidden="true">
       <svg class="shot-glasses" viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
         <defs>
