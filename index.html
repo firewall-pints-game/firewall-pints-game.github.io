@@ -104,8 +104,10 @@
     background-position: calc(100% - 18px) 50%, calc(100% - 12px) 50%;
     background-size: 6px 6px; background-repeat: no-repeat;
   }
-  .board-parts { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-  @media (max-width: 700px) { .board-parts { grid-template-columns: 1fr; } }
+  /* minmax(0, …) and min-width: 0 stop a wide table stretching its box past the screen */
+  .board-parts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+  .board-parts > * { min-width: 0; }
+  @media (max-width: 700px) { .board-parts { grid-template-columns: minmax(0, 1fr); } }
   .part { background: rgba(10, 12, 15, .7); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
   .part h3 { margin: 0 0 10px; font: 700 16px/1.2 Oswald, sans-serif; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
   .part td, .part th { font-size: 15px; padding: 7px 10px; }
