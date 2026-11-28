@@ -103,6 +103,23 @@
   .wide { grid-column: 1 / -1; }
   .error { color: #ff9b8a; text-align: center; }
 
+  /* At-a-glance card with the podium */
+  .leader { text-align: center; font: 700 18px/1.2 Oswald, sans-serif; letter-spacing: .04em; margin: 2px 0 12px; }
+  .leader span { color: var(--pint); }
+  .podium { display: flex; align-items: flex-end; justify-content: center; gap: 8px; margin-bottom: 14px; }
+  .step { flex: 1; max-width: 120px; text-align: center; }
+  .pname { font: 700 16px/1.2 Oswald, sans-serif; letter-spacing: .03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .paces { color: var(--muted); font-size: 13px; margin: 2px 0 6px; min-height: 1.3em; }
+  .block { display: flex; align-items: center; justify-content: center; border-radius: 6px 6px 0 0; font: 700 24px Oswald, sans-serif; color: #111; }
+  .first .block { height: 80px; background: linear-gradient(#f4c955, #c39025); }
+  .second .block { height: 58px; background: linear-gradient(#e6e9ed, #a6aeb7); }
+  .third .block { height: 42px; background: linear-gradient(#dda066, #a2622b); }
+  .step.empty .block { background: rgba(255, 255, 255, .06); color: rgba(255, 255, 255, .25); }
+  .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .stat { background: rgba(255, 255, 255, .04); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; text-align: center; }
+  .stat b { display: block; font: 700 20px/1.2 Oswald, sans-serif; }
+  .stat small { color: var(--muted); font-size: 12px; }
+
   @media (max-width: 640px) {
     .hero { padding-top: 12px; }
     .hero-row { gap: 6px; }
@@ -267,6 +284,44 @@ function table(headings, rows) {
   ])]);
 }
 
+// The at-a-glance card: podium by aces (technicals break ties), then totals.
+function glance(b) {
+  const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
+  const ranked = b.scores.slice().sort((x, y) => (y.aces - x.aces) || (y.technicals - x.technicals));
+  const step = (place, cls) => {
+    const p = ranked[place - 1];
+    return el('div', { class: 'step ' + cls + (p ? '' : ' empty') }, [
+      el('div', { class: 'pname', text: p ? p.player : '' }),
+      el('div', { class: 'paces', text: p ? plural(p.aces, 'ace') : '' }),
+      el('div', { class: 'block', text: String(place) })
+    ]);
+  };
+  const gross = {};
+  b.owes.forEach(o => { gross[o.owes + '>' + o.to] = o; });
+  let pints = 0, shots = 0;
+  b.owes.forEach(o => {
+    const back = gross[o.to + '>' + o.owes] || { pints: 0, shots: 0 };
+    pints += Math.max(0, o.pints - back.pints);
+    shots += Math.max(0, o.shots - back.shots);
+  });
+  const total = key => b.scores.reduce((s, p) => s + p[key], 0);
+  const stat = (value, label) => el('div', { class: 'stat' }, [el('b', { text: String(value) }), el('small', { text: label })]);
+  const top = ranked[0];
+  return el('div', { class: 'part' }, [
+    el('h3', { text: 'This scoreboard at a glance' }),
+    el('div', { class: 'leader' }, top && top.aces > 0
+      ? [el('span', { text: top.player }), document.createTextNode(' leads with ' + plural(top.aces, 'ace'))]
+      : [document.createTextNode('No aces yet')]),
+    el('div', { class: 'podium' }, [step(2, 'second'), step(1, 'first'), step(3, 'third')]),
+    el('div', { class: 'stats' }, [
+      stat(total('aces'), 'Aces scored'),
+      stat(total('technicals'), 'Technicals scored'),
+      stat(plural(pints, 'pint') + ' · ' + plural(shots, 'shot'), 'Still owed'),
+      stat(b.deductions.length, b.deductions.length === 1 ? 'Deduction' : 'Deductions')
+    ])
+  ]);
+}
+
 function renderBoard(name) {
   const b = data.boards.find(x => x.name === name);
   const parts = document.getElementById('board-parts');
@@ -277,6 +332,7 @@ function renderBoard(name) {
     table(['Player', 'Aces', 'Technicals'], b.scores.map(s =>
       el('tr', {}, [el('th', { text: s.player }), num(s.aces, 'pints'), num(s.technicals, 'shots')])))
   ]));
+  parts.appendChild(glance(b));
   parts.appendChild(el('div', { class: 'part wide' }, [
     el('h3', { text: 'Who owes who on this scoreboard' }),
     el('div', { class: 'scroll' }, [fillGrid(el('table', { class: 'grid' }), b.scores.map(s => s.player), b.owes)])
