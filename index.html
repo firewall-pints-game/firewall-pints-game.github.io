@@ -272,7 +272,7 @@ function renderBoard(name) {
     table(['Player', 'Aces', 'Technicals'], b.scores.map(s =>
       el('tr', {}, [el('th', { text: s.player }), num(s.aces, 'pints'), num(s.technicals, 'shots')])))
   ]));
-  parts.appendChild(el('div', { class: 'part' }, [
+  parts.appendChild(el('div', { class: 'part wide' }, [
     el('h3', { text: 'Who owes who on this scoreboard' }),
     el('div', { class: 'scroll' }, [fillGrid(el('table', { class: 'grid' }), b.scores.map(s => s.player), b.owes)])
   ]));
