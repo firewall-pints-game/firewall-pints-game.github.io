@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Firewall Pints Game</title>
+<meta name="description" content="Who owes who in the Firewall Zero Hour pints game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f12;
+    --panel: #16191e;
+    --panel-2: #1c2026;
+    --line: #2b3038;
+    --text: #e9e6df;
+    --muted: #9198a1;
+    --pint: #e3a23b;
+    --shot: #d9e2ea;
+    --self: #101215;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 600px at 50% 0%, #1b1f25 0%, var(--bg) 60%) fixed, var(--bg);
+    color: var(--text);
+    font: 15px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px 48px; }
+
+  /* Header: the key art in full, pints on the left, shots on the right */
+  .hero { padding: 24px 16px 8px; }
+  .hero-row {
+    max-width: 1500px; margin: 0 auto;
+    display: grid; grid-template-columns: 1fr minmax(0, 3.4fr) 1fr;
+    align-items: end; gap: 12px;
+  }
+  .hero-art {
+    display: block; width: 100%; height: auto;
+    border-radius: 10px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .06);
+  }
+  .side { position: relative; aspect-ratio: 3 / 4; }
+  .pint { position: absolute; bottom: 0; height: 92%; width: auto; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .55)); }
+  .pint.back { left: 4%; height: 74%; opacity: .95; }
+  .pint.front { right: 2%; }
+  .shots { position: absolute; inset: auto 0 0 0; width: 100%; height: auto; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .55)); }
+  h1 {
+    margin: 22px 0 2px; text-align: center;
+    font: 700 clamp(30px, 5vw, 54px)/1.05 Oswald, Impact, sans-serif;
+    letter-spacing: .06em; text-transform: uppercase;
+  }
+  h1 span { color: var(--pint); }
+  .tagline { text-align: center; color: var(--muted); margin: 0 0 8px; }
+  .updated { text-align: center; color: var(--muted); font-size: 13px; margin: 0 0 28px; min-height: 1.2em; }
+
+  /* Panels and tables */
+  .panel {
+    background: linear-gradient(180deg, var(--panel-2), var(--panel));
+    border: 1px solid var(--line); border-radius: 12px;
+    padding: 20px; margin-bottom: 28px;
+  }
+  h2 {
+    margin: 0 0 4px;
+    font: 700 22px/1.2 Oswald, Impact, sans-serif; letter-spacing: .05em; text-transform: uppercase;
+  }
+  .hint { color: var(--muted); margin: 0 0 16px; font-size: 14px; }
+  .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { border-collapse: separate; border-spacing: 0; width: 100%; }
+  th, td { padding: 9px 12px; text-align: center; white-space: nowrap; border-bottom: 1px solid var(--line); }
+  thead th { font: 600 13px/1.2 Inter, sans-serif; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  thead tr:first-child th { color: var(--text); font: 700 17px/1.2 Oswald, sans-serif; letter-spacing: .05em; }
+  tbody th { text-align: left; font: 700 17px/1.2 Oswald, sans-serif; letter-spacing: .04em; }
+  tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+  .grid th.name, .grid td.pints { border-left: 1px solid var(--line); }
+  .grid td { font-variant-numeric: tabular-nums; font-size: 17px; }
+  .grid td.self { background: repeating-linear-gradient(45deg, var(--self), var(--self) 6px, #14171b 6px, #14171b 12px); }
+  .owe.pints { color: var(--pint); font-weight: 700; }
+  .owe.shots { color: var(--shot); font-weight: 700; }
+  .zero { color: #4a5059; }
+  .corner { text-align: left; color: var(--muted); font: 600 12px/1.3 Inter, sans-serif; text-transform: uppercase; letter-spacing: .06em; }
+  .key { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 14px; color: var(--muted); font-size: 13px; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+
+  .picker { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 6px 0 18px; }
+  .picker label { color: var(--muted); font-size: 14px; }
+  select {
+    background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+    padding: 9px 36px 9px 12px; font: 600 15px Inter, sans-serif; min-width: 260px; max-width: 100%;
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+    background-position: calc(100% - 18px) 50%, calc(100% - 12px) 50%;
+    background-size: 6px 6px; background-repeat: no-repeat;
+  }
+  .board-parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+  .part { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .part h3 { margin: 0 0 10px; font: 700 16px/1.2 Oswald, sans-serif; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+  .part td, .part th { font-size: 15px; padding: 7px 10px; }
+  .part tbody th { font: 600 15px Inter, sans-serif; }
+  .part .reason { text-align: left; white-space: normal; color: var(--text); }
+  .empty { color: var(--muted); font-size: 14px; margin: 4px 0; }
+  .wide { grid-column: 1 / -1; }
+  .error { color: #ff9b8a; text-align: center; }
+
+  @media (max-width: 640px) {
+    .hero { padding-top: 12px; }
+    .hero-row { gap: 6px; }
+    th, td { padding: 8px 9px; }
+    .panel { padding: 14px; }
+    select { min-width: 0; width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-row">
+    <div class="side" aria-hidden="true">
+      <img class="pint back" src="images/pint.png" alt="">
+      <img class="pint front" src="images/pint.png" alt="">
+    </div>
+    <img class="hero-art" src="images/key-art.jpg" alt="Firewall Zero Hour">
+    <div class="side" aria-hidden="true">
+      <svg class="shots" viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="glass" x1="0" x2="1">
+            <stop offset="0" stop-color="#fff" stop-opacity=".22"/>
+            <stop offset=".35" stop-color="#fff" stop-opacity=".06"/>
+            <stop offset=".8" stop-color="#fff" stop-opacity=".04"/>
+            <stop offset="1" stop-color="#fff" stop-opacity=".18"/>
+          </linearGradient>
+          <linearGradient id="base" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stop-color="#dfe7ee" stop-opacity=".55"/>
+            <stop offset="1" stop-color="#9aa6b0" stop-opacity=".35"/>
+          </linearGradient>
+          <linearGradient id="amber" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stop-color="#f2b450"/>
+            <stop offset=".55" stop-color="#c47a1c"/>
+            <stop offset="1" stop-color="#7a4210"/>
+          </linearGradient>
+          <linearGradient id="red" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stop-color="#e2434b"/>
+            <stop offset=".6" stop-color="#a1161f"/>
+            <stop offset="1" stop-color="#560a10"/>
+          </linearGradient>
+          <linearGradient id="clear" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stop-color="#f4f8fb" stop-opacity=".55"/>
+            <stop offset="1" stop-color="#b9c7d2" stop-opacity=".35"/>
+          </linearGradient>
+          <g id="shotglass">
+            <ellipse cx="40" cy="152" rx="40" ry="6" fill="#000" opacity=".45"/>
+            <path d="M0 0 H80 L70 124 H10 Z" fill="url(#glass)"/>
+            <path d="M10 124 H70 L69 148 Q40 154 11 148 Z" fill="url(#base)"/>
+            <path d="M10 124 H70" stroke="#fff" stroke-opacity=".35" stroke-width="1"/>
+            <path d="M0 0 H80 L70 124 H10 Z" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.4"/>
+            <ellipse cx="40" cy="0" rx="40" ry="5.5" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.2"/>
+            <path d="M7 8 H13 L19 116 H15 Z" fill="#fff" opacity=".32"/>
+            <path d="M66 10 H70 L64 112 H62 Z" fill="#fff" opacity=".14"/>
+          </g>
+        </defs>
+
+        <!-- back glass: clear -->
+        <g transform="translate(150 70) scale(.92)">
+          <path d="M3.4 34 H76.6 L70.3 121 H9.7 Z" fill="url(#clear)"/>
+          <ellipse cx="40" cy="34" rx="36.6" ry="4.6" fill="#fff" opacity=".45"/>
+          <use href="#shotglass"/>
+        </g>
+        <!-- middle glass: amber -->
+        <g transform="translate(40 92)">
+          <path d="M2.9 30 H77.1 L70.3 121 H9.7 Z" fill="url(#amber)"/>
+          <ellipse cx="40" cy="30" rx="37.1" ry="4.8" fill="#ffd27a" opacity=".85"/>
+          <use href="#shotglass"/>
+        </g>
+        <!-- front glass: red -->
+        <g transform="translate(150 128) scale(1.04)">
+          <path d="M3.2 33 H76.8 L70.3 121 H9.7 Z" fill="url(#red)"/>
+          <ellipse cx="40" cy="33" rx="36.8" ry="4.7" fill="#ff7b80" opacity=".8"/>
+          <use href="#shotglass"/>
+        </g>
+      </svg>
+    </div>
+  </div>
+  <h1>Firewall <span>Pints</span> Game</h1>
+  <p class="tagline">Every ace earns a pint, every technical earns a shot.</p>
+  <p class="updated" id="updated">Loading the latest scores…</p>
+</header>
+
+<main class="wrap">
+  <section class="panel">
+    <h2>Who owes who</h2>
+    <p class="hint">Read along a row to see what that player owes each player along the top. Every scoreboard is added up, and what two players owe each other cancels out, so only the difference shows.</p>
+    <div class="scroll"><table class="grid" id="grid"></table></div>
+    <div class="key">
+      <span><span class="dot" style="background:var(--pint)"></span>Pints, from aces</span>
+      <span><span class="dot" style="background:var(--shot)"></span>Shots, from technicals</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Scoreboards</h2>
+    <p class="hint">Each group of players has its own scoreboard. Pick one to see its scores, any deductions, and who owes who on it.</p>
+    <div class="picker">
+      <label for="board">Scoreboard</label>
+      <select id="board"></select>
+    </div>
+    <div class="board-parts" id="board-parts"></div>
+  </section>
+</main>
+
+<script>
+const FEED = 'https://script.google.com/macros/s/AKfycbyb1kPevH9FX7sZxS5lYX8LXqhN8q9aZXpjJ5qIo59GLbQUGGCrgr6pgyfLRic50MjV/exec';
+let data = null;
+
+function el(tag, attrs, children) {
+  const e = document.createElement(tag);
+  Object.entries(attrs || {}).forEach(([k, v]) => {
+    if (k === 'text') e.textContent = v; else e.setAttribute(k, v);
+  });
+  (children || []).forEach(c => e.appendChild(c));
+  return e;
+}
+function num(v, cls) {
+  return v > 0 ? el('td', { class: 'owe ' + cls, text: String(v) }) : el('td', { class: 'zero ' + cls, text: '–' });
+}
+
+function renderGrid() {
+  const names = data.players.map(p => p.short);
+  const gross = {};
+  names.forEach(a => { gross[a] = {}; names.forEach(b => { gross[a][b] = { p: 0, s: 0 }; }); });
+  data.boards.forEach(b => b.owes.forEach(o => {
+    if (gross[o.owes] && gross[o.owes][o.to]) { gross[o.owes][o.to].p += o.pints; gross[o.owes][o.to].s += o.shots; }
+  }));
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  const top = el('tr', {}, [el('th', { class: 'corner', rowspan: '2', text: 'Owes ↓  To →' })]);
+  const sub = el('tr');
+  names.forEach(n => {
+    top.appendChild(el('th', { class: 'name', colspan: '2', text: n }));
+    sub.appendChild(el('th', { class: 'name', text: 'Pints' }));
+    sub.appendChild(el('th', { text: 'Shots' }));
+  });
+  grid.appendChild(el('thead', {}, [top, sub]));
+  const body = el('tbody');
+  names.forEach(a => {
+    const row = el('tr', {}, [el('th', { text: a })]);
+    names.forEach(b => {
+      if (a === b) { row.appendChild(el('td', { class: 'self pints', colspan: '2' })); return; }
+      row.appendChild(num(Math.max(0, gross[a][b].p - gross[b][a].p), 'pints'));
+      row.appendChild(num(Math.max(0, gross[a][b].s - gross[b][a].s), 'shots'));
+    });
+    body.appendChild(row);
+  });
+  grid.appendChild(body);
+}
+
+function table(headings, rows) {
+  return el('div', { class: 'scroll' }, [el('table', {}, [
+    el('thead', {}, [el('tr', {}, headings.map(h => el('th', { text: h })))]),
+    el('tbody', {}, rows)
+  ])]);
+}
+
+function renderBoard(name) {
+  const b = data.boards.find(x => x.name === name);
+  const parts = document.getElementById('board-parts');
+  parts.innerHTML = '';
+  if (!b) return;
+  parts.appendChild(el('div', { class: 'part' }, [
+    el('h3', { text: 'Scores' }),
+    table(['Player', 'Aces', 'Technicals'], b.scores.map(s =>
+      el('tr', {}, [el('th', { text: s.player }), num(s.aces, 'pints'), num(s.technicals, 'shots')])))
+  ]));
+  parts.appendChild(el('div', { class: 'part' }, [
+    el('h3', { text: 'Who owes who on this board' }),
+    table(['Who owes', 'Who to', 'Pints', 'Shots'], b.owes.map(o =>
+      el('tr', {}, [el('th', { text: o.owes }), el('td', { text: o.to }), num(o.pints, 'pints'), num(o.shots, 'shots')])))
+  ]));
+  parts.appendChild(el('div', { class: 'part wide' }, [
+    el('h3', { text: 'Deductions' }),
+    b.deductions.length
+      ? table(['Whose points', 'Taken off', 'Pints', 'Shots', 'Reason'], b.deductions.map(d =>
+          el('tr', {}, [el('th', { text: d.whose }), el('td', { text: d.takenOff }), num(d.pints, 'pints'), num(d.shots, 'shots'), el('td', { class: 'reason', text: d.reason })])))
+      : el('p', { class: 'empty', text: 'No deductions on this scoreboard.' })
+  ]));
+}
+
+function render(d) {
+  data = d;
+  document.getElementById('updated').textContent =
+    'Scores as of ' + new Date(d.updated).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+  renderGrid();
+  const select = document.getElementById('board');
+  select.innerHTML = '';
+  d.boards.forEach(b => select.appendChild(el('option', { value: b.name, text: b.name })));
+  select.onchange = () => renderBoard(select.value);
+  if (d.boards.length) renderBoard(d.boards[0].name);
+}
+
+fetch(FEED)
+  .then(r => r.json())
+  .then(render)
+  .catch(() => {
+    document.getElementById('updated').innerHTML = '<span class="error">Couldn’t load the scores just now. Try refreshing the page.</span>';
+  });
+</script>
+</body>
+</html>
