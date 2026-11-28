@@ -21,13 +21,24 @@
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    background:
-      linear-gradient(180deg, rgba(10, 12, 15, 0) 0%, rgba(10, 12, 15, .1) 30%, rgba(10, 12, 15, .6) 55%, rgba(10, 12, 15, .8) 100%),
-      url(images/background.jpg) center top / cover fixed,
-      var(--bg);
+    background: transparent;
     color: var(--text);
     font: 15px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   }
+  html { background: var(--bg); }
+  /* The background picture sits on its own fixed layer, sized to the tallest
+     screen height so it doesn't jump when a phone's address bar hides. */
+  body::before {
+    content: ''; position: fixed; left: 0; top: 0; width: 100%; height: 100lvh; z-index: -1;
+    background:
+      linear-gradient(180deg, rgba(10, 12, 15, 0) 0%, rgba(10, 12, 15, .1) 30%, rgba(10, 12, 15, .6) 55%, rgba(10, 12, 15, .8) 100%),
+      url(images/background.jpg) center top / cover no-repeat;
+  }
+  /* Tall screens (phones upright): show the whole width so the title isn't cut off */
+  @media (max-aspect-ratio: 4/3) {
+    body::before { background-size: 100% 100%, 100% auto; }
+  }
+  .owed { font: 600 12px/1.3 Inter, sans-serif; color: var(--muted); letter-spacing: 0; text-transform: none; margin-top: 3px; }
   .wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px 48px; }
 
   /* Header: the key art in full, pints on the left, shots on the right */
@@ -124,7 +135,9 @@
   @media (max-width: 640px) {
     .hero { padding-top: 12px; }
     .hero-row { gap: 6px; }
-    th, td { padding: 8px 9px; }
+    th, td { padding: 6px 6px; }
+    .grid td, tbody th, thead tr:first-child th { font-size: 15px; }
+    .hero-row { grid-template-columns: .8fr 3.4fr .8fr; }
     .panel { padding: 14px; }
     select { min-width: 0; width: 100%; }
   }
@@ -206,7 +219,6 @@
 <main class="wrap">
   <section class="panel">
     <h2>Who owes who</h2>
-    <p class="hint">Read along a row to see what that player owes each player along the top. Every scoreboard is added up, and what two players owe each other cancels out, so only the difference shows.</p>
     <div class="scroll"><table class="grid" id="grid"></table></div>
     <div class="key">
       <span><span class="dot" style="background:var(--pint)"></span>Pints, from aces</span>
@@ -243,7 +255,7 @@ function num(v, cls) {
 
 // Fills a table with every player against every player, cancelling out
 // what each pair owes each other so only the difference shows.
-function fillGrid(grid, names, owesRows) {
+function fillGrid(grid, names, owesRows, withTotals) {
   const gross = {};
   names.forEach(a => { gross[a] = {}; names.forEach(b => { gross[a][b] = { p: 0, s: 0 }; }); });
   owesRows.forEach(o => {
@@ -253,7 +265,17 @@ function fillGrid(grid, names, owesRows) {
   const top = el('tr', {}, [el('th', { class: 'corner', rowspan: '2', text: 'Owes ↓  To →' })]);
   const sub = el('tr');
   names.forEach(n => {
-    top.appendChild(el('th', { class: 'name', colspan: '2', text: n }));
+    const th = el('th', { class: 'name', colspan: '2', text: n });
+    if (withTotals) {
+      let p = 0, s = 0;
+      names.forEach(a => {
+        if (a === n) return;
+        p += Math.max(0, gross[a][n].p - gross[n][a].p);
+        s += Math.max(0, gross[a][n].s - gross[n][a].s);
+      });
+      th.appendChild(el('div', { class: 'owed', text: 'Owed ' + p + (p === 1 ? ' pint' : ' pints') + ' · ' + s + (s === 1 ? ' shot' : ' shots') }));
+    }
+    top.appendChild(th);
     sub.appendChild(el('th', { class: 'name', text: 'Pints' }));
     sub.appendChild(el('th', { text: 'Shots' }));
   });
@@ -275,7 +297,7 @@ function fillGrid(grid, names, owesRows) {
 function renderGrid() {
   const all = [];
   data.boards.forEach(b => b.owes.forEach(o => all.push(o)));
-  fillGrid(document.getElementById('grid'), data.players.map(p => p.short), all);
+  fillGrid(document.getElementById('grid'), data.players.map(p => p.short), all, true);
 }
 
 function table(headings, rows) {
